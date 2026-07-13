@@ -5,7 +5,13 @@ import { generateVariations } from "@/lib/anthropic";
 const DEFAULT_VOICE_PROFILE: VoiceProfileData = { positioning: "", voiceRules: [], redFlags: [], exampleHooks: [] };
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+  }
+
   const { idea, toneOverride, priorVariations, refinementComment } = body as {
     idea: string;
     toneOverride?: string;
