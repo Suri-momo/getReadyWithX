@@ -4,6 +4,15 @@ Guidance for AI agents (Claude Code, Codex, and others) working in this reposito
 
 This repo is **getReadyWithX** — a personal tool for turning rough ideas into well-phrased X (Twitter) posts. It has two subsystems: the **post composer** (v1, in active development) and a future **influencer strategy tracker** (not started; see the spec's "Future work"). It is a single-user product — no multi-tenant concerns anywhere.
 
+## Behavioral guidelines
+
+Bias toward caution over speed; for trivial tasks, use judgment.
+
+1. **Think before coding.** State assumptions explicitly; if multiple interpretations exist, present them instead of picking silently. If a simpler approach exists than what was asked, say so. If something is unclear, stop and ask.
+2. **Simplicity first.** Minimum code that solves the problem. No speculative features, no abstractions for single-use code, no configurability nobody requested, no error handling for impossible scenarios.
+3. **Surgical changes.** Every changed line should trace to the request. Don't "improve" adjacent code or reformat things you aren't changing; match existing style. Remove only the orphans *your* change created; mention (don't delete) pre-existing dead code.
+4. **Goal-driven execution.** Turn tasks into verifiable goals ("fix the bug" → "write a test that reproduces it, then make it pass") and loop until verified, per the verification rules below.
+
 ## Repo layout — read this first
 
 Active app development happens on the **`feature/post-composer`** branch checked out at **`.worktrees/post-composer/`** (a git worktree). The `master` checkout at the repo root holds docs, skills, and this guide — app code lives in the worktree until the feature branch merges. If you're implementing plan tasks, work in the worktree; if you're editing docs/skills, work at the root.
@@ -50,13 +59,15 @@ Full detail in the spec. The essentials:
 
 ## Conventions
 
-- **Testing philosophy (from the spec — don't "fix" it):** vitest unit tests for pure logic only (prompt building, arg building). Anything touching the Anthropic API, Postgres, X, or the browser is verified manually against a running dev server. Don't add integration-test scaffolding or mock-heavy API tests.
+- **🚨 Testing philosophy — from the spec, don't "fix" it 🚨:** vitest unit tests for pure logic only (prompt building, arg building). Anything touching the Anthropic API, Postgres, X, or the browser is verified manually against a running dev server. Don't add integration-test scaffolding or mock-heavy API tests — mocked API tests here verify the mock, not the product, and the spec explicitly traded them away for manual verification of the risky integrations.
+- **🚨 Publish must degrade, never block 🚨:** any failure in the publish path (bridge down, token expired, rate limit) returns the draft text for manual copy — never a dead-end error. The user's words are never held hostage by infrastructure. Same spirit elsewhere: generation failures keep the typed idea intact; voice-refresh failures fall back to the last good profile.
+- **Git rules:** app code lands on `feature/post-composer` (worktree), docs/skills on `master`. Never force-push — prefer a fixup commit over rewriting pushed history. Never commit secrets; `web/.env.local` stays untracked.
 - **Design tokens, not raw colors.** `web/app/globals.css` defines Notion-style semantic tokens mapped to Tailwind utilities: `bg-background`/`bg-surface`/`bg-hover`, `text-ink`/`text-ink-secondary`/`text-ink-faint`, `border-line`, `bg-accent`/`text-accent-text`/`text-on-accent`, shadow via `var(--shadow-card)`. Use these — never `gray-*` or raw hex in components. Light/dark both come from the tokens (`prefers-color-scheme`); test both.
 - **Icons:** `lucide-react` SVG icons only. No emoji as icons.
 - **Micro-interactions:** 150ms `transition-colors`/`transition-opacity`; `motion-safe:` prefix for anything larger (e.g. skeleton pulse). `cursor-pointer` on all clickables; icon-only buttons need `aria-label`.
 - **Plan-driven execution:** implementation follows the plan doc task-by-task (typically via subagents with spec-compliance + code-quality review per task). Deviations from the plan are fine when reality demands them — note them and keep moving; update the plan doc only for structural changes.
 - **Model id** is `claude-sonnet-5` (set in `web/lib/anthropic.ts`). Don't silently swap models.
-- **Commits:** imperative subject, body explains why, `Co-Authored-By: Claude <model> <noreply@anthropic.com>` trailer. Commit app work on `feature/post-composer` (worktree), docs/skills on `master`.
+- **Commits:** imperative subject, body explains why, `Co-Authored-By: Claude <model> <noreply@anthropic.com>` trailer.
 
 ## Working rules
 
