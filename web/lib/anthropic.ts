@@ -5,6 +5,7 @@ const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 export type Variation = { text: string; hookPattern: string };
 
 export async function generateVariations(prompt: string): Promise<Variation[]> {
+  console.log(`[generate] prompt →\n${prompt}\n[generate] end of prompt`);
   const response = await client.messages.create({
     model: "claude-sonnet-5",
     max_tokens: 2048,
